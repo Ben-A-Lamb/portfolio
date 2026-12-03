@@ -1,6 +1,9 @@
 // Central place for portfolio content. Edit this file to update the site.
 import type { ImageMetadata } from 'astro';
-import me from '../assets/me.png';
+import me from '../assets/img/me.png';
+import torcs from '../assets/img/torcs.jpg';
+import sidequest from '../assets/img/sidequest.jpg';
+import whisperChain from '../assets/img/whisper-chain.jpg';
 
 export const site = {
 	name: 'Ben Lamb',
@@ -19,13 +22,15 @@ export const site = {
 	],
 	// The "Me" section.
 	about: [
-		'Write a short introduction here: who you are, what you work on, and what you care about.',
-		'Add a second paragraph about your background, interests, or what you are looking for next.',
+		'I am a third-year computer science student at the University of Sheffield, passionate about AI and software engineering.',
+		'Experienced in reinforcement learning, building data pipelines, API integrations and desktop/web applications in Python and Java, with an interest in AI and its applications within industry.',
+		'Researching reinforcement learning, GNNs and world-models, with a focus on improving generalisation in AI systems.',
 	],
 	email: 'benandrewlamb@gmail.com',
 	links: [
 		{ label: 'GitHub', href: 'https://github.com/' },
 		{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/ben-a-lamb/'},
+		{ label: 'Devpost', href: 'https://devpost.com/Ben-A-Lamb' }
 	],
 };
 
@@ -52,10 +57,10 @@ export interface BackgroundEntry {
 export const background: BackgroundEntry[] = [
 	{
 		kind: 'Education',
-		title: 'MComp Computer Science with Artificial Intelligence',
+		title: 'MComp Computer Science with Artificial Intelligence (incl. Year in Industry)',
 		org: 'University of Sheffield',
 		start: '2024',
-		summary: 'Modules or areas you have enjoyed, a dissertation topic, or what you are focusing on.',
+		summary: 'Currently studying advanced topics in AI and machine learning, with a focus on reinforcement learning and graph neural networks.',
 		href: 'https://www.sheffield.ac.uk/',
 	},
 	{
@@ -64,7 +69,7 @@ export const background: BackgroundEntry[] = [
 		org: 'Tekh',
 		start: '2026',
 		end: '2026',
-		summary: 'One or two lines on what you built or worked on there, and what you took away from it.',
+		summary: 'Reviewed business processes and how AI could be integrated to improve efficiency.',
 		href: 'https://tekh.co.uk/',
 	},
 ];
@@ -94,23 +99,30 @@ export interface Project {
 
 export const projects: Project[] = [
 	{
-		title: 'Project One',
+		title: 'Autonomous Racing Agent',
 		year: '2026',
-		description: 'A couple of sentences on what it does, who it is for, and what was interesting about building it.',
-		stack: ['TypeScript', 'Astro'],
+		description: 'Built an autonomous racing agent using reinforcement learning, specifically QR-SAC, to navigate complex tracks efficiently.',
+		stack: ['Python', 'PyTorch', 'Reinforcement Learning', 'QR-SAC'],
+		image: torcs,
+		imageAlt: 'Screenshot of the autonomous racing agent in TORCS.',
 		href: '#',
 	},
 	{
-		title: 'Project Two',
-		year: '2025',
-		description: 'A couple of sentences on what it does and what was interesting about building it.',
+		title: 'whisper-chain',
+		year: '2026',
+		description: 'Built a revision web app built around the telephone game utilising Mastra for HackSheffield11. Won MLH best use of Mastra.',
 		stack: ['Python'],
-		href: '#',
+		image: whisperChain,
+		imageAlt: 'Screenshot of the whisper-chain project',
+		href: 'https://devpost.com/software/whisper-chain',
 	},
 	{
-		title: 'Project Three',
-		year: '2024',
+		title: 'sidequest.',
+		year: '2026',
 		description: 'A couple of sentences on what it does and what was interesting about building it.',
 		stack: ['React', 'Node.js'],
+		image: sidequest,
+		imageAlt: 'Screenshot of the sidequest. project',
+		href: 'https://devpost.com/software/sidequest-1sfapj',
 	},
 ];

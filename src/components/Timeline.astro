@@ -9,7 +9,7 @@ const { entries } = Astro.props;
 
 const dates = ({ start, end }: BackgroundEntry) => {
 	if (end === start) return start; // e.g. a summer internship
-	return `${start}–${end ?? 'Now'}`;
+	return `${start}–${end ?? 'Present'}`;
 };
 ---
 
