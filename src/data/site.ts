@@ -1,9 +1,15 @@
 // Central place for portfolio content. Edit this file to update the site.
 import type { ImageMetadata } from 'astro';
+import me from '../assets/me.png';
 
 export const site = {
 	name: 'Ben Lamb',
 	role: 'Student @ The University of Sheffield',
+	// Your photo, shown next to your name in the header. Until it's set, your initials show instead.
+	// Put a square-ish photo in src/assets/ and import it at the top of this file:
+	//   import me from '../assets/me.jpg';
+	// then replace `undefined` below with `me`.
+	avatar: me as ImageMetadata | undefined,
 	// One or two sentences, written like you'd say them. This is the first thing people read.
 	intro: 'I write software and care about the details. Replace this with a sentence or two about what you make and why.',
 	// What you're doing right now: a job, a side project, or what you're looking for.

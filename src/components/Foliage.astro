@@ -22,6 +22,16 @@ interface Plant {
 	fill?: string; // filled shapes (leaflets, leaves)
 	stroke?: string; // stems, petioles, vines
 	strokeWidth?: number;
+	creatures?: Creature[]; // animals sitting on this plant; they sway with it
+}
+
+/** An animal silhouette, drawn in its own local coordinates and moved into place. */
+interface Creature {
+	kind: string;
+	transform: string;
+	limbs?: { d: string; w: number }[]; // round-capped strokes, drawn first
+	parts: string[]; // filled shapes, each with a cut-out outline
+	eye?: string; // a hole in the background colour
 }
 
 // --- helpers -------------------------------------------------------------
@@ -169,8 +179,9 @@ function monstera(layer: Layer, origin: Point, angleDeg: number, scale: number):
 	};
 }
 
-/** A hanging vine: a wandering stem with small leaves alternating down its length. */
-function vine(layer: Layer, x: number, length: number): Plant {
+/** A hanging vine: a wandering stem with small leaves alternating down its length.
+ *  `monkeyAt` (0–1) hangs a monkey from that point down the vine. */
+function vine(layer: Layer, x: number, length: number, monkeyAt?: number): Plant {
 	const amp = between(10, 26);
 	const freq = between(1.2, 2.2);
 	const phase = between(0, Math.PI * 2);
@@ -200,6 +211,118 @@ function vine(layer: Layer, x: number, length: number): Plant {
 		fill: d,
 		stroke: `M${stem.map(pt).join('L')}`,
 		strokeWidth: 1.6,
+		creatures: monkeyAt === undefined ? undefined : [monkey(pos(monkeyAt), 1.3)],
+	};
+}
+
+/** A bare branch reaching in from the edge of the scene, with an animal perched `t` of the way along. */
+function branch(layer: Layer, from: Point, to: Point, t: number, rider: (at: Point) => Creature): Plant {
+	const ctrl: Point = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + between(8, 18)];
+	const perch: Point = [
+		(1 - t) ** 2 * from[0] + 2 * (1 - t) * t * ctrl[0] + t * t * to[0],
+		(1 - t) ** 2 * from[1] + 2 * (1 - t) * t * ctrl[1] + t * t * to[1] - 2, // feet on top of the bark
+	];
+	return {
+		layer,
+		origin: from,
+		stroke: `M${pt(from)}Q${pt(ctrl)} ${pt(to)}`,
+		strokeWidth: 6,
+		creatures: [rider(perch)],
+	};
+}
+
+/** An animal with nothing to hold on to: it bobs gently around a point above it. */
+function alone(layer: Layer, creature: Creature, at: Point): Plant {
+	return { layer, origin: [at[0], at[1] - 80], creatures: [creature] };
+}
+
+// --- animals -----------------------------------------------------------------
+//
+// Hand-drawn silhouettes. Each is drawn facing left with its feet (or grip) at 0,0;
+// `flip` mirrors it to face right.
+
+const placeAt = ([x, y]: Point, scale: number, flip = false) =>
+	`translate(${fmt(x)} ${fmt(y)}) scale(${flip ? -scale : scale} ${scale})`;
+const dot = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+
+/** A macaw perched upright, long tail hanging below the branch. */
+function macaw(at: Point, scale: number, flip = false): Creature {
+	return {
+		kind: 'macaw',
+		transform: placeAt(at, scale, flip),
+		parts: [
+			'M-6 -102C6 -103 14 -94 14 -82C15 -74 20 -66 24 -54C28 -38 24 -18 14 -4L26 88L21 93L15 88L4 2C-4 -4 -14 -16 -16 -34C-17 -48 -16 -60 -15 -70C-19 -70 -24 -71 -27 -75C-30 -72 -31 -69 -31 -66C-36 -76 -31 -92 -18 -96C-13 -100 -10 -102 -6 -102Z',
+		],
+		eye: dot(-2, -88, 2.6),
+	};
+}
+
+/** A macaw in flight: one wing raised, one lowered, tail streaming behind. */
+function flyingMacaw(at: Point, scale: number, flip = false): Creature {
+	return {
+		kind: 'flying',
+		transform: placeAt(at, scale, flip),
+		parts: [
+			'M-34 -2C-30 -7 -24 -8 -18 -6C-8 -20 8 -34 34 -44C24 -30 14 -16 8 -4C14 -2 18 2 22 6L84 34L80 38L18 16C12 20 6 22 0 22C4 34 6 48 2 66C-8 50 -14 34 -14 18C-22 12 -28 6 -34 -2Z',
+		],
+	};
+}
+
+/** A toucan perched, with its oversized bill. */
+function toucan(at: Point, scale: number, flip = false): Creature {
+	return {
+		kind: 'toucan',
+		transform: placeAt(at, scale, flip),
+		parts: [
+			'M0 -70C10 -71 16 -64 16 -55C18 -40 18 -22 12 -8L19 30L7 33L3 0C-4 -6 -12 -18 -13 -34C-14 -44 -12 -50 -10 -54C-24 -52 -40 -52 -52 -57C-57 -59 -57 -63 -53 -64C-40 -72 -22 -74 -10 -68C-6 -70 -3 -71 0 -70Z',
+		],
+		eye: dot(3, -60, 2.6),
+	};
+}
+
+/** A monkey hanging one-handed from a vine, tail curled. The grip is at 0,0. */
+function monkey(at: Point, scale: number, flip = false): Creature {
+	return {
+		kind: 'monkey',
+		transform: placeAt(at, scale, flip),
+		limbs: [
+			{ d: 'M1 0C-2 12 -6 22 -12 32', w: 7 }, // gripping arm
+			{ d: 'M-16 40C-28 52 -34 64 -36 80', w: 7 }, // dangling arm
+			{ d: 'M-12 74C-22 84 -24 92 -16 102', w: 7 },
+			{ d: 'M-4 76C2 86 4 96 0 108', w: 7 },
+			{ d: 'M-6 78C10 96 26 80 20 64C16 54 6 56 8 64', w: 4 }, // tail
+		],
+		parts: [
+			'M-20 36C-24 46 -24 64 -18 74C-12 82 0 80 2 70C4 58 2 42 -6 34C-10 30 -17 30 -20 36Z', // body
+			dot(-24, 30, 11), // head
+			dot(-34, 24, 4.5), // ear
+		],
+	};
+}
+
+/** A frog sitting on the ground, haunch drawn as its own shape so the leg reads. */
+function frog(at: Point, scale: number, flip = false): Creature {
+	return {
+		kind: 'frog',
+		transform: placeAt(at, scale, flip),
+		parts: [
+			'M-36 -6C-36 -14 -30 -20 -24 -22C-24 -30 -13 -32 -11 -24C2 -27 20 -24 28 -14C34 -8 34 -2 28 0L-14 0C-20 -1 -30 -2 -36 -6Z',
+			'M-22 -10L-26 1L-32 4L-16 4L-17 -2Z',
+			'M4 -2C4 -14 14 -20 24 -16C32 -12 31 -3 24 0Z',
+			'M12 0L40 0C44 1 43 4 38 4L8 4C6 2 8 0 12 0Z',
+		],
+		eye: dot(-18, -25, 3),
+	};
+}
+
+/** A butterfly, wings flapping. Centred on 0,0. */
+function butterfly(at: Point, scale: number): Creature {
+	return {
+		kind: 'butterfly',
+		transform: placeAt(at, scale),
+		parts: [
+			'M0 0C-4 -10 -16 -14 -17 -6C-18 0 -10 2 0 0ZM0 0C4 -10 16 -14 17 -6C18 0 10 2 0 0ZM0 0C-3 4 -11 10 -11 6C-11 3 -6 1 0 0ZM0 0C3 4 11 10 11 6C11 3 6 1 0 0Z',
+		],
 	};
 }
 
@@ -231,7 +354,7 @@ if (scene === 'canopy') {
 	plants.push(palm('near', [1650, -60], 162 + between(-4, 4), between(560, 660)));
 	plants.push(monstera('near', [1300, -40], 98, 1.8));
 	for (const x of [1000, 1190, 1420]) {
-		plants.push(vine('near', x + between(-30, 30), between(320, 620)));
+		plants.push(vine('near', x + between(-30, 30), between(320, 620), x === 1190 ? 0.42 : undefined));
 	}
 	plants.push(palm('near', [-60, -60], between(28, 38), between(380, 460)));
 
@@ -242,6 +365,14 @@ if (scene === 'canopy') {
 		dur: between(3.5, 8),
 		delay: between(0, 8),
 	}));
+
+	// Animals, added last so they sit on top of their layer.
+	// A pair of macaws flying far off, one perched close up, butterflies in between.
+	plants.push(alone('mid', flyingMacaw([640, 120], 0.75), [640, 120]));
+	plants.push(alone('mid', flyingMacaw([760, 168], 0.55), [760, 168]));
+	plants.push(branch('near', [1660, 470], [1300, 505], 0.55, (at) => macaw(at, 1.35)));
+	plants.push(alone('near', butterfly([1150, 640], 2), [1150, 640]));
+	plants.push(alone('near', butterfly([1330, 735], 1.6), [1330, 735]));
 } else {
 	width = 1600;
 	height = 600;
@@ -258,6 +389,10 @@ if (scene === 'canopy') {
 	plants.push(monstera('near', [1180, 640], between(-100, -80), 2.2));
 	plants.push(monstera('near', [1450, 640], between(-80, -65), 1.9));
 	plants.push(palm('near', [-50, 660], between(-45, -35), between(240, 300)));
+
+	// Animals: a toucan on a low branch among the fronds, a frog in the left-hand clump.
+	plants.push(branch('near', [1660, 480], [1340, 470], 0.45, (at) => toucan(at, 1.5)));
+	plants.push(alone('near', frog([230, 596], 1.4), [230, 596]));
 }
 
 const layers: Layer[] = ['far', 'mid', 'near'];
@@ -296,6 +431,15 @@ const glowId = `glow-${scene}`;
 						<g class="sway" style={swayStyle(p.origin)}>
 							{p.stroke && <path class="stem" d={p.stroke} stroke-width={fmt(p.strokeWidth ?? 2)} />}
 							{p.fill && <path class="leaf" d={p.fill} />}
+							{p.creatures?.map((c) => (
+								<g class:list={['creature', c.kind]} transform={c.transform}>
+									{c.limbs?.map((limb) => <path class="limb" d={limb.d} stroke-width={limb.w} />)}
+									<g class="body">
+										{c.parts.map((d) => <path class="part" d={d} />)}
+									</g>
+									{c.eye && <path class="eye" d={c.eye} />}
+								</g>
+							))}
 						</g>
 					))}
 			</g>
@@ -341,6 +485,54 @@ const glowId = `glow-${scene}`;
 		stroke-linejoin: round;
 		paint-order: stroke;
 		vector-effect: non-scaling-stroke;
+	}
+
+	/* Animals: solid silhouettes in the colour of whichever layer they sit in. */
+	.limb {
+		fill: none;
+		stroke: var(--leaf);
+		stroke-linecap: round;
+	}
+
+	.part {
+		fill: var(--leaf);
+		stroke: var(--cut);
+		stroke-width: 1.25px;
+		stroke-linejoin: round;
+		paint-order: stroke;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.eye {
+		fill: var(--cut);
+	}
+
+	/* A shade stronger than the leaves around them, so they read as animals, not more foliage. */
+	.canopy .creature {
+		--leaf: color-mix(in srgb, var(--primary) var(--strength), var(--bg));
+	}
+	.canopy .far {
+		--strength: 12%;
+	}
+	.canopy .mid {
+		--strength: 24%;
+	}
+	.canopy .near {
+		--strength: 40%;
+	}
+	.floor .creature {
+		--leaf: color-mix(in srgb, var(--on-primary) 30%, var(--primary));
+	}
+
+	/* Butterflies are the one touch of lavender, from the palette's secondary colour. */
+	.canopy .butterfly {
+		--leaf: color-mix(in srgb, var(--secondary) 75%, var(--bg));
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.canopy .butterfly {
+			--leaf: color-mix(in srgb, #9b9ad7 55%, var(--bg));
+		}
 	}
 
 	.canopy {
@@ -395,6 +587,13 @@ const glowId = `glow-${scene}`;
 			animation: blink var(--dur) ease-in-out var(--delay) infinite;
 		}
 
+		.butterfly .body {
+			transform-box: fill-box;
+			transform-origin: center;
+			/* Borrows the random sway duration so each butterfly flaps at its own pace. */
+			animation: flap calc(var(--dur) / 20) ease-in-out infinite alternate;
+		}
+
 		/* Parallax: back layers lag behind as the page scrolls. */
 		@supports (animation-timeline: scroll()) {
 			.canopy .layer {
@@ -420,6 +619,15 @@ const glowId = `glow-${scene}`;
 		}
 		to {
 			transform: rotate(var(--amp));
+		}
+	}
+
+	@keyframes flap {
+		from {
+			transform: scaleX(1);
+		}
+		to {
+			transform: scaleX(0.3);
 		}
 	}
 

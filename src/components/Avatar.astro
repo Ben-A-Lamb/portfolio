@@ -1,0 +1,45 @@
+---
+import { Image } from 'astro:assets';
+import { site } from '../data/site';
+
+// Placeholder until a photo is set: initials on green.
+const initials = site.name
+	.split(/\s+/)
+	.map((word) => word[0])
+	.join('')
+	.slice(0, 2)
+	.toUpperCase();
+---
+
+{
+	site.avatar ? (
+		<Image class="avatar" src={site.avatar} alt="" width={96} height={96} />
+	) : (
+		<span class="avatar placeholder" aria-hidden="true">
+			{initials}
+		</span>
+	)
+}
+
+<style>
+	/* Decorative: the name next to it already says who this is. */
+	.avatar {
+		display: block;
+		flex: none;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		object-fit: cover;
+		box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--primary);
+	}
+
+	.placeholder {
+		display: grid;
+		place-items: center;
+		background: var(--primary);
+		color: var(--on-primary);
+		font-size: 0.875rem;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+	}
+</style>
