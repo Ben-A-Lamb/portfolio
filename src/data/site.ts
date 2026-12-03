@@ -14,7 +14,7 @@ export const site = {
 	// then replace `undefined` below with `me`.
 	avatar: me as ImageMetadata | undefined,
 	// One or two sentences, written like you'd say them. This is the first thing people read.
-	intro: 'I write software and care about the details. Replace this with a sentence or two about what you make and why.',
+	intro: 'I am a computer science student passionate about AI and software engineering.',
 	// What you're doing right now: a job, a side project, or what you're looking for.
 	now: [
 		'Researching how world models can improve generalisation in graph neural networks',
