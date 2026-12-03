@@ -1,0 +1,99 @@
+---
+import Foliage from './Foliage.astro';
+import { site } from '../data/site';
+
+const year = new Date().getFullYear();
+---
+
+<!-- The jungle floor: contact details on green, with undergrowth growing up behind them. -->
+<footer id="contact">
+	<div class="undergrowth" aria-hidden="true">
+		<Foliage scene="floor" />
+	</div>
+
+	<div class="frame row contact">
+		<h2 class="label">Contact</h2>
+		<div>
+			<a class="email" href={`mailto:${site.email}`}>{site.email}</a>
+			<ul class="elsewhere">
+				{
+					site.links.map((link) => (
+						<li>
+							<a href={link.href} target="_blank" rel="noopener noreferrer">
+								{link.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</div>
+
+	<div class="frame row legal">
+		<span></span>
+		<p>© {year} {site.name}</p>
+	</div>
+</footer>
+
+<style>
+	footer {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		background: var(--primary);
+		color: var(--on-primary);
+	}
+
+	.undergrowth {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+	}
+
+	.contact {
+		padding-top: var(--section-space);
+		padding-bottom: var(--section-space);
+	}
+
+	.label {
+		color: color-mix(in srgb, var(--on-primary) 70%, var(--primary));
+	}
+
+	a {
+		text-decoration-color: color-mix(in srgb, var(--on-primary) 40%, var(--primary));
+	}
+
+	a:hover {
+		text-decoration-color: currentColor;
+	}
+
+	.email {
+		display: inline-block;
+		font-size: clamp(1.75rem, 4.4vw, 5.25rem);
+		font-weight: 500;
+		letter-spacing: -0.03em;
+		line-height: 1.1;
+		text-decoration-thickness: 0.06em;
+		overflow-wrap: anywhere;
+	}
+
+	.elsewhere {
+		display: flex;
+		gap: 2rem;
+		list-style: none;
+		margin: clamp(1.75rem, 3vw, 3rem) 0 0;
+		padding: 0;
+		font-size: 1.125rem;
+	}
+
+	.legal {
+		padding-bottom: 2rem;
+		font-size: 0.875rem;
+		color: color-mix(in srgb, var(--on-primary) 70%, var(--primary));
+	}
+
+	.legal p {
+		padding-top: 1.25rem;
+		border-top: 1px solid color-mix(in srgb, var(--on-primary) 20%, var(--primary));
+	}
+</style>

@@ -1,0 +1,143 @@
+---
+import { Image } from 'astro:assets';
+import type { Project } from '../data/site';
+
+interface Props {
+	projects: Project[];
+}
+
+const { projects } = Astro.props;
+---
+
+<div class="projects">
+	<div class="gallery">
+		{
+			projects.map((project, i) => {
+				const Wrapper = project.href ? 'a' : 'div';
+				return (
+					<article class:list={['project', { featured: i === 0 }]}>
+						<Wrapper class="shot" href={project.href} tabindex={project.href ? -1 : undefined} aria-hidden={project.href ? 'true' : undefined}>
+							{project.image ? (
+								<Image
+									src={project.image}
+									alt={project.imageAlt ?? ''}
+									widths={i === 0 ? [800, 1400, 2000] : [600, 1000, 1400]}
+									sizes={i === 0 ? '(min-width: 64rem) 70vw, 100vw' : '(min-width: 64rem) 35vw, 100vw'}
+								/>
+							) : (
+								<span class="placeholder">Screenshot coming soon</span>
+							)}
+						</Wrapper>
+						<div class="caption">
+							<h3>{project.href ? <a href={project.href}>{project.title}</a> : project.title}</h3>
+							<span class="year">{project.year}</span>
+						</div>
+						<p class="description">{project.description}</p>
+						<p class="stack">{project.stack.join(', ')}</p>
+					</article>
+				);
+			})
+		}
+	</div>
+</div>
+
+<style>
+	/* Layout responds to the width of the content column, not the viewport. */
+	.projects {
+		container-type: inline-size;
+	}
+
+	.gallery {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: clamp(2.5rem, 5vw, 4.5rem) var(--column-gap);
+	}
+
+	.project {
+		display: flex;
+		flex-direction: column;
+	}
+
+	/* The screenshot frame: fixed 16:10 so rows line up whatever the image size. */
+	.shot {
+		display: block;
+		aspect-ratio: 16 / 10;
+		overflow: hidden;
+		border-radius: 6px;
+		border: 1px solid var(--rule);
+		background: color-mix(in srgb, var(--primary) 7%, var(--bg));
+		margin-bottom: 1.25rem;
+		text-decoration: none;
+	}
+
+	.shot :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: top center;
+		transition: transform 0.4s ease;
+	}
+
+	a.shot:hover :global(img) {
+		transform: scale(1.02);
+	}
+
+	/* Empty frame: faint leaf-vein hatching until a real screenshot is added. */
+	.placeholder {
+		display: grid;
+		place-items: center;
+		height: 100%;
+		color: var(--muted);
+		font-size: 0.875rem;
+		background-image: repeating-linear-gradient(
+			-35deg,
+			transparent 0 14px,
+			color-mix(in srgb, var(--primary) 12%, transparent) 14px 15px
+		);
+	}
+
+	.caption {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	h3 {
+		font-weight: 600;
+		font-size: 1.25rem;
+		letter-spacing: -0.01em;
+	}
+
+	.year {
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.description {
+		margin-top: 0.4rem;
+		max-width: 56ch;
+	}
+
+	.stack {
+		margin-top: 0.5rem;
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	/* Wide: the first project gets the full width, the rest pair up beneath it. */
+	@container (min-width: 46rem) {
+		.gallery {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.featured {
+			grid-column: 1 / -1;
+		}
+
+		.featured h3 {
+			font-size: 1.5rem;
+		}
+	}
+</style>

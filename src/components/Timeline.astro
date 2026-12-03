@@ -1,0 +1,122 @@
+---
+import type { BackgroundEntry } from '../data/site';
+
+interface Props {
+	entries: BackgroundEntry[];
+}
+
+const { entries } = Astro.props;
+
+const dates = ({ start, end }: BackgroundEntry) => {
+	if (end === start) return start; // e.g. a summer internship
+	return `${start}–${end ?? 'Now'}`;
+};
+---
+
+<div class="timeline">
+	<ol>
+		{
+			entries.map((entry) => (
+				<li>
+					<div class="when">
+						<span class="dates">{dates(entry)}</span>
+						<span class="kind">{entry.kind}</span>
+					</div>
+					<h3>
+						<span class="title">{entry.title}</span>
+						<span class="org">{entry.href ? <a href={entry.href}>{entry.org}</a> : entry.org}</span>
+					</h3>
+					<p class="summary">{entry.summary}</p>
+				</li>
+			))
+		}
+	</ol>
+</div>
+
+<style>
+	/* Layout responds to the width of the content column, not the viewport. */
+	.timeline {
+		container-type: inline-size;
+	}
+
+	ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	/* Narrow: dates and kind on top, details stacked under them. */
+	li {
+		display: grid;
+		gap: 0.35rem;
+		padding: 1.5rem 0;
+		border-top: 1px solid var(--rule);
+	}
+
+	li:first-child {
+		border-top: none;
+		padding-top: 0;
+	}
+
+	.when {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 0.75rem;
+	}
+
+	.dates {
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Small tinted label: lavender, from the palette's secondary colour. */
+	.kind {
+		font-size: 0.8125rem;
+		padding: 0.05rem 0.5rem;
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--secondary) 28%, transparent);
+	}
+
+	/* The dark theme's secondary is too deep to read as a tint, so use the light one. */
+	@media (prefers-color-scheme: dark) {
+		.kind {
+			background: color-mix(in srgb, #9b9ad7 24%, transparent);
+		}
+	}
+
+	h3 {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.title {
+		font-weight: 600;
+		font-size: 1.125rem;
+	}
+
+	.org {
+		color: var(--muted);
+	}
+
+	/* Wide: one line per entry, read across like an index. */
+	@container (min-width: 46rem) {
+		li {
+			grid-template-columns: 9rem minmax(0, 1fr) minmax(0, 1.6fr);
+			column-gap: 2rem;
+			align-items: baseline;
+			padding: 1.75rem 0;
+		}
+
+		.when {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.4rem;
+		}
+
+		.title {
+			font-size: 1.25rem;
+			letter-spacing: -0.01em;
+		}
+	}
+</style>

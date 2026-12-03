@@ -1,0 +1,446 @@
+---
+/**
+ * Procedurally generated jungle foliage, rendered to static SVG at build time.
+ * A seeded RNG keeps the output identical between builds.
+ *
+ * scene="canopy": fronds, monstera and vines hanging into the top of the page.
+ * scene="floor":  undergrowth rising from the bottom of a block.
+ */
+interface Props {
+	scene: 'canopy' | 'floor';
+	class?: string;
+}
+
+const { scene, class: className } = Astro.props;
+
+type Point = [number, number];
+type Layer = 'far' | 'mid' | 'near';
+
+interface Plant {
+	layer: Layer;
+	origin: Point;
+	fill?: string; // filled shapes (leaflets, leaves)
+	stroke?: string; // stems, petioles, vines
+	strokeWidth?: number;
+}
+
+// --- helpers -------------------------------------------------------------
+
+function mulberry32(seed: number) {
+	let a = seed;
+	return () => {
+		a = (a + 0x6d2b79f5) | 0;
+		let t = Math.imul(a ^ (a >>> 15), 1 | a);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+const rand = mulberry32(scene === 'canopy' ? 1337 : 4242);
+const between = (min: number, max: number) => min + rand() * (max - min);
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const fmt = (n: number) => Math.round(n * 10) / 10;
+const pt = ([x, y]: Point) => `${fmt(x)} ${fmt(y)}`;
+
+/** Rotate a local point by `angle` (radians) and move it to `at`. */
+function place([lx, ly]: Point, at: Point, angle: number): Point {
+	const c = Math.cos(angle);
+	const s = Math.sin(angle);
+	return [at[0] + lx * c - ly * s, at[1] + lx * s + ly * c];
+}
+
+// --- plants ----------------------------------------------------------------
+
+/** A palm frond: a sagging stem with tapered leaflets on both sides, tips bending down. */
+function palm(layer: Layer, origin: Point, angleDeg: number, length: number): Plant {
+	const a = rad(angleDeg);
+	const dir: Point = [Math.cos(a), Math.sin(a)];
+	const perp: Point = [-dir[1], dir[0]];
+	const bend = between(-0.12, 0.12);
+	const p0 = origin;
+	const p2: Point = [p0[0] + dir[0] * length, p0[1] + dir[1] * length];
+	const p1: Point = [
+		p0[0] + dir[0] * length * 0.5 + perp[0] * bend * length,
+		p0[1] + dir[1] * length * 0.5 + perp[1] * bend * length + length * 0.18, // gravity sag
+	];
+
+	const at = (t: number): Point => [
+		(1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+		(1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1],
+	];
+	const tangent = (t: number) =>
+		Math.atan2(
+			2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]),
+			2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]),
+		);
+
+	const count = Math.round(length / 17);
+	const leafletMax = length * 0.3;
+	let d = '';
+
+	for (let i = 1; i <= count; i++) {
+		const t = 0.06 + (0.94 * i) / count;
+		const base = at(t);
+		const ta = tangent(t);
+		for (const side of [-1, 1]) {
+			const theta = ta + side * rad(70 - 36 * t + between(-6, 6));
+			const l = leafletMax * (0.25 + 0.75 * Math.sin(Math.PI * Math.min(1, 0.2 + 0.85 * t))) * between(0.85, 1.1);
+			const w = l * 0.085;
+			// Bend the tip towards the ground whichever way the leaflet points.
+			const droop = l * 0.24 * (Math.cos(theta) >= 0 ? 1 : -1);
+			const tip = place([l, droop], base, theta);
+			const c1 = place([l * 0.45, -w], base, theta);
+			const c2 = place([l * 0.5, w], base, theta);
+			d += `M${pt(base)}Q${pt(c1)} ${pt(tip)}Q${pt(c2)} ${pt(base)}Z`;
+		}
+	}
+
+	return {
+		layer,
+		origin,
+		fill: d,
+		stroke: `M${pt(p0)}Q${pt(p1)} ${pt(p2)}`,
+		strokeWidth: Math.max(2, length / 160),
+	};
+}
+
+/** A split monstera leaf on a curved petiole. Slits and holes are cut out with evenodd. */
+function monstera(layer: Layer, origin: Point, angleDeg: number, scale: number): Plant {
+	const a = rad(angleDeg);
+	const petiole = 40 * scale;
+	const base: Point = [origin[0] + Math.cos(a) * petiole, origin[1] + Math.sin(a) * petiole];
+	const leafAngle = a + rad(between(-15, 15));
+	const L = 104;
+	const halfWidth = (x: number) => 58 * Math.sin((Math.PI * Math.min(Math.max(x, 0), L)) / L) ** 0.7;
+	const toWorld = (p: Point) => place([p[0] * scale, p[1] * scale], base, leafAngle);
+
+	// One half of the outline (side -1 = upper, 1 = lower), walking base → tip.
+	// Deep wedge-shaped slits are cut in from the edge, sweeping back towards the base.
+	const slitStarts = [14, 30, 46, 62, 77];
+	const half = (side: number): Point[] => {
+		const pts: Point[] = [];
+		let x = 0;
+		for (const xs of slitStarts) {
+			const xa = xs + between(-2, 2);
+			for (; x < xa; x += 4) pts.push([x, side * halfWidth(x)]);
+			const gap = between(7, 10);
+			const depth = between(0.1, 0.2);
+			pts.push([xa, side * halfWidth(xa)]);
+			pts.push([xa - 7, side * halfWidth(xa - 7) * depth]);
+			pts.push([xa + gap, side * halfWidth(xa + gap)]);
+			x = xa + gap + 2;
+		}
+		for (; x < L; x += 4) pts.push([x, side * halfWidth(x)]);
+		pts.push([L, 0]);
+		return pts;
+	};
+	const outline: Point[] = [[0, 0], ...half(-1), ...half(1).reverse(), [-6, 10]];
+	outline.splice(1, 0, [-6, -10]); // heart-shaped notch at the base
+	let d = `M${outline.map((p) => pt(toWorld(p))).join('L')}Z`;
+
+	for (let k = 0; k < 5; k++) {
+		const x0 = slitStarts[k];
+		// Small holes between the slits, close to the midrib.
+		if (k > 0 && k < 4) {
+			for (const side of [-1, 1]) {
+				// Sits just past the previous slit's tip, well clear of the wedges.
+				const cx = x0 + 1;
+				const cy = side * halfWidth(cx) * 0.11;
+				const hole: Point[] = [];
+				for (let j = 0; j < 8; j++) {
+					const ang = (Math.PI * 2 * j) / 8;
+					hole.push([cx + Math.cos(ang) * 4.2, cy + Math.sin(ang) * 2.4]);
+				}
+				d += `M${hole.map((p) => pt(toWorld(p))).join('L')}Z`;
+			}
+		}
+	}
+
+	const ctrl: Point = [
+		(origin[0] + base[0]) / 2 + between(-10, 10) * scale,
+		(origin[1] + base[1]) / 2 + 8 * scale,
+	];
+	return {
+		layer,
+		origin,
+		fill: d,
+		stroke: `M${pt(origin)}Q${pt(ctrl)} ${pt(base)}`,
+		strokeWidth: 2.2 * scale,
+	};
+}
+
+/** A hanging vine: a wandering stem with small leaves alternating down its length. */
+function vine(layer: Layer, x: number, length: number): Plant {
+	const amp = between(10, 26);
+	const freq = between(1.2, 2.2);
+	const phase = between(0, Math.PI * 2);
+	const pos = (t: number): Point => [x + amp * Math.sin(phase + t * freq * Math.PI * 2) + t * between(-4, 4), -10 + t * length];
+
+	const steps = 36;
+	const stem: Point[] = [];
+	for (let i = 0; i <= steps; i++) stem.push(pos(i / steps));
+
+	let d = '';
+	const leaves = Math.round(length / 34);
+	for (let i = 1; i <= leaves; i++) {
+		const t = i / (leaves + 0.5);
+		const base = pos(t);
+		const side = i % 2 ? 1 : -1;
+		const theta = rad(90 - side * between(35, 65));
+		const size = between(10, 16) * (1.1 - t * 0.4);
+		const tip = place([size, 0], base, theta);
+		const c1 = place([size * 0.45, -size * 0.42], base, theta);
+		const c2 = place([size * 0.45, size * 0.42], base, theta);
+		d += `M${pt(base)}Q${pt(c1)} ${pt(tip)}Q${pt(c2)} ${pt(base)}Z`;
+	}
+
+	return {
+		layer,
+		origin: [x, -10],
+		fill: d,
+		stroke: `M${stem.map(pt).join('L')}`,
+		strokeWidth: 1.6,
+	};
+}
+
+// --- scenes ----------------------------------------------------------------
+
+const plants: Plant[] = [];
+let fireflies: { cx: number; cy: number; r: number; dur: number; delay: number }[] = [];
+let width: number;
+let height: number;
+
+if (scene === 'canopy') {
+	width = 1600;
+	height = 1000;
+
+	// Kept deliberately sparse: each plant should read as its own silhouette.
+
+	// Far: a few fronds hanging from the top edge, spread across the width.
+	for (const x of [180, 560, 940, 1320]) {
+		plants.push(palm('far', [x + between(-40, 40), -30], between(78, 102), between(260, 380)));
+	}
+
+	// Mid: one frond from the right edge, one from the top, one monstera.
+	plants.push(palm('mid', [1640, 420], between(185, 200), between(460, 560)));
+	plants.push(palm('mid', [1080, -40], between(105, 125), between(380, 460)));
+	plants.push(monstera('mid', [1640, 180], 188, 2.1));
+
+	// Near: two corner fronds, one monstera, a few vines, and a light frame top-left.
+	plants.push(palm('near', [1650, -60], 132 + between(-4, 4), between(680, 780)));
+	plants.push(palm('near', [1650, -60], 162 + between(-4, 4), between(560, 660)));
+	plants.push(monstera('near', [1300, -40], 98, 1.8));
+	for (const x of [1000, 1190, 1420]) {
+		plants.push(vine('near', x + between(-30, 30), between(320, 620)));
+	}
+	plants.push(palm('near', [-60, -60], between(28, 38), between(380, 460)));
+
+	fireflies = Array.from({ length: 22 }, () => ({
+		cx: between(480, 1580),
+		cy: between(140, 900),
+		r: between(1.6, 3.2),
+		dur: between(3.5, 8),
+		delay: between(0, 8),
+	}));
+} else {
+	width = 1600;
+	height = 600;
+
+	// Far: fronds rising across the right half.
+	for (const x of [820, 1060, 1300]) {
+		plants.push(palm('far', [x + between(-40, 40), 660], between(-115, -65), between(300, 420)));
+	}
+
+	// Near: a dense bottom-right corner and a small clump bottom-left.
+	for (const angle of [-125, -155]) {
+		plants.push(palm('near', [1660, 660], angle + between(-5, 5), between(440, 600)));
+	}
+	plants.push(monstera('near', [1180, 640], between(-100, -80), 2.2));
+	plants.push(monstera('near', [1450, 640], between(-80, -65), 1.9));
+	plants.push(palm('near', [-50, 660], between(-45, -35), between(240, 300)));
+}
+
+const layers: Layer[] = ['far', 'mid', 'near'];
+const swayStyle = (origin: Point) =>
+	`--ox:${fmt(origin[0])}px;--oy:${fmt(origin[1])}px;--dur:${fmt(between(7, 13))}s;--delay:-${fmt(between(0, 10))}s;--amp:${fmt(between(0.8, 2))}deg`;
+const preserve = scene === 'canopy' ? 'xMaxYMin slice' : 'xMaxYMax slice';
+const glowId = `glow-${scene}`;
+---
+
+<svg
+	class:list={['foliage', scene, className]}
+	viewBox={`0 0 ${width} ${height}`}
+	preserveAspectRatio={preserve}
+	aria-hidden="true"
+	focusable="false"
+>
+	{
+		fireflies.length > 0 && (
+			<defs>
+				<filter id={glowId} x="-200%" y="-200%" width="500%" height="500%">
+					<feGaussianBlur stdDeviation="3" result="blur" />
+					<feMerge>
+						<feMergeNode in="blur" />
+						<feMergeNode in="SourceGraphic" />
+					</feMerge>
+				</filter>
+			</defs>
+		)
+	}
+	{
+		layers.map((layer) => (
+			<g class={`layer ${layer}`}>
+				{plants
+					.filter((p) => p.layer === layer)
+					.map((p) => (
+						<g class="sway" style={swayStyle(p.origin)}>
+							{p.stroke && <path class="stem" d={p.stroke} stroke-width={fmt(p.strokeWidth ?? 2)} />}
+							{p.fill && <path class="leaf" d={p.fill} />}
+						</g>
+					))}
+			</g>
+		))
+	}
+	{
+		fireflies.length > 0 && (
+			<g class="fireflies" filter={`url(#${glowId})`}>
+				{fireflies.map((f) => (
+					<circle
+						cx={fmt(f.cx)}
+						cy={fmt(f.cy)}
+						r={fmt(f.r)}
+						style={`--dur:${fmt(f.dur)}s;--delay:-${fmt(f.delay)}s`}
+					/>
+				))}
+			</g>
+		)
+	}
+</svg>
+
+<style>
+	.foliage {
+		display: block;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	.stem {
+		fill: none;
+		stroke: var(--leaf);
+		stroke-linecap: round;
+	}
+
+	/* A thin outline in the colour behind the foliage keeps overlapping leaves
+	   reading as separate cut-out shapes instead of merging into one mass. */
+	.leaf {
+		fill: var(--leaf);
+		fill-rule: evenodd;
+		stroke: var(--cut);
+		stroke-width: 1.25px;
+		stroke-linejoin: round;
+		paint-order: stroke;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.canopy {
+		--cut: var(--bg);
+	}
+
+	.floor {
+		--cut: var(--primary);
+	}
+
+	/* Canopy: leaves are the page background tinted with the primary green, darkest at the back. */
+	.canopy .far {
+		--leaf: color-mix(in srgb, var(--primary) 7%, var(--bg));
+	}
+	.canopy .mid {
+		--leaf: color-mix(in srgb, var(--primary) 15%, var(--bg));
+	}
+	.canopy .near {
+		--leaf: color-mix(in srgb, var(--primary) 27%, var(--bg));
+	}
+
+	/* Floor: sits on the green footer, so leaves are the green darkened. */
+	.floor .far {
+		--leaf: color-mix(in srgb, var(--on-primary) 9%, var(--primary));
+	}
+	.floor .near {
+		--leaf: color-mix(in srgb, var(--on-primary) 18%, var(--primary));
+	}
+
+	.fireflies {
+		display: none;
+	}
+
+	.fireflies circle {
+		fill: color-mix(in srgb, var(--primary) 45%, #f6ffd8);
+		opacity: 0;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.fireflies {
+			display: inline;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.sway {
+			transform-origin: var(--ox) var(--oy);
+			animation: sway var(--dur) ease-in-out var(--delay) infinite alternate;
+		}
+
+		.fireflies circle {
+			animation: blink var(--dur) ease-in-out var(--delay) infinite;
+		}
+
+		/* Parallax: back layers lag behind as the page scrolls. */
+		@supports (animation-timeline: scroll()) {
+			.canopy .layer {
+				animation: drift linear both;
+				animation-timeline: scroll(root);
+				animation-range: 0 100vh;
+			}
+			.canopy .far {
+				--drift: 140px;
+			}
+			.canopy .mid {
+				--drift: 70px;
+			}
+			.canopy .near {
+				--drift: 0px;
+			}
+		}
+	}
+
+	@keyframes sway {
+		from {
+			transform: rotate(calc(var(--amp) * -1));
+		}
+		to {
+			transform: rotate(var(--amp));
+		}
+	}
+
+	@keyframes blink {
+		0%,
+		100% {
+			opacity: 0;
+			transform: translate(0, 0);
+		}
+		50% {
+			opacity: 0.9;
+			transform: translate(6px, -10px);
+		}
+	}
+
+	@keyframes drift {
+		from {
+			transform: translateY(0);
+		}
+		to {
+			transform: translateY(var(--drift));
+		}
+	}
+</style>

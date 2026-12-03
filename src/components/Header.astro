@@ -1,0 +1,59 @@
+---
+import Parrot from './Parrot.astro';
+import { site } from '../data/site';
+
+const nav = [
+	{ label: 'Me', href: '/#me' },
+	{ label: 'Background', href: '/#background' },
+	{ label: 'Projects', href: '/#projects' },
+	{ label: 'Contact', href: '#contact' },
+];
+---
+
+<header class="frame row">
+	<a class="name" href="/">
+		<Parrot />
+		<span>{site.name}</span>
+	</a>
+	<nav aria-label="Main">
+		{nav.map((item) => <a href={item.href}>{item.label}</a>)}
+	</nav>
+</header>
+
+<style>
+	header {
+		width: 100%; /* body is a flex column; auto margins would otherwise shrink it */
+		padding-top: 1.5rem;
+		padding-bottom: 1.5rem;
+		align-items: center;
+		font-size: 0.9375rem;
+	}
+
+	a {
+		text-decoration: none;
+	}
+
+	a:hover span,
+	nav a:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--primary);
+	}
+
+	.name {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+		font-weight: 600;
+		justify-self: start;
+	}
+
+	nav {
+		display: flex;
+		gap: 1.5rem;
+		color: var(--muted);
+	}
+
+	nav a:hover {
+		color: var(--text);
+	}
+</style>
