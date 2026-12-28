@@ -1,0 +1,170 @@
+---
+/**
+ * The jungle: a few animals that treat the page's divider lines as branches.
+ * Each is drawn with its feet (or grip) at y = 0, and is placed so that y = 0
+ * lands on the top border of the nearest positioned ancestor.
+ */
+interface Props {
+	kind: 'macaw' | 'monkey' | 'toucan' | 'frog';
+}
+
+const { kind } = Astro.props;
+---
+
+{
+	kind === 'macaw' && (
+		<svg class="creature macaw" viewBox="-40 -105 72 200" aria-hidden="true" focusable="false">
+			<path
+				class="body"
+				d="M-6 -102C6 -103 14 -94 14 -82C15 -74 20 -66 24 -54C28 -38 24 -18 14 -4L26 88L21 93L15 88L4 2C-4 -4 -14 -16 -16 -34C-17 -48 -16 -60 -15 -70C-19 -70 -24 -71 -27 -75C-30 -72 -31 -69 -31 -66C-36 -76 -31 -92 -18 -96C-13 -100 -10 -102 -6 -102Z"
+			/>
+			<path class="wing-back" d="M4 -64C16 -64 24 -50 24 -38C25 -22 19 -10 14 -3L20 44C8 20 -4 -8 -6 -34C-7 -50 -4 -62 4 -64Z" />
+			<path class="wing-front" d="M4 -64C14 -62 18 -50 17 -38C16 -26 12 -16 8 -6C0 -16 -5 -26 -6 -36C-7 -50 -4 -62 4 -64Z" />
+			<path class="beak" d="M-17 -96C-31 -92 -36 -76 -31 -66C-31 -69 -30 -72 -27 -75C-24 -71 -19 -70 -15 -70C-13 -78 -13 -88 -17 -96Z" />
+			<circle class="eye" cx="-2" cy="-87" r="3" />
+		</svg>
+	)
+}
+{
+	kind === 'monkey' && (
+		<svg class="creature monkey" viewBox="-42 0 70 112" aria-hidden="true" focusable="false">
+			<g class="limbs">
+				<path stroke-width="7" d="M1 0C-2 12 -6 22 -12 32" />
+				<path stroke-width="7" d="M-16 40C-28 52 -34 64 -36 80" />
+				<path stroke-width="7" d="M-12 74C-22 84 -24 92 -16 102" />
+				<path stroke-width="7" d="M-4 76C2 86 4 96 0 108" />
+				<path stroke-width="4" d="M-6 78C10 96 26 80 20 64C16 54 6 56 8 64" />
+			</g>
+			<path class="body" d="M-20 36C-24 46 -24 64 -18 74C-12 82 0 80 2 70C4 58 2 42 -6 34C-10 30 -17 30 -20 36Z" />
+			<circle class="body" cx="-24" cy="30" r="11" />
+			<circle class="body" cx="-34" cy="24" r="4.5" />
+		</svg>
+	)
+}
+{
+	kind === 'toucan' && (
+		<svg class="creature toucan" viewBox="-57 -74 78 108" aria-hidden="true" focusable="false">
+			<path class="body" d="M0 -70C10 -71 16 -64 16 -55C18 -40 18 -22 12 -8L19 30L7 33L3 0C-4 -6 -12 -18 -13 -34C-14 -44 -12 -50 -10 -54L-10 -68C-6 -70 -3 -71 0 -70Z" />
+			<path class="wing-back" d="M5 -44C14 -40 17 -24 11 -9L13 8C2 -6 -5 -20 -4 -32C-3 -40 0 -45 5 -44Z" />
+			<path class="wing-front" d="M-10 -54C-24 -52 -40 -52 -52 -57C-57 -59 -57 -63 -53 -64C-40 -72 -22 -74 -10 -68C-7 -64 -7 -58 -10 -54Z" />
+			<path class="beak" d="M-46 -67C-50 -66 -52 -65 -53 -64C-57 -63 -57 -59 -52 -57C-49 -56 -47 -55 -44 -55C-47 -59 -47 -63 -46 -67Z" />
+			<circle class="eye" cx="3" cy="-60" r="2.6" />
+		</svg>
+	)
+}
+{
+	kind === 'frog' && (
+		<svg class="creature frog" viewBox="-38 -38 70 38" aria-hidden="true" focusable="false">
+			<path
+				class="body"
+				d="M-35 -21C-33 -26 -28 -28 -23 -29C-23 -38 -11 -39 -10 -30C4 -27 20 -15 27 -2L26 0L-4 0C-13 -4 -20 -9 -25 -13C-31 -14 -36 -16 -35 -21Z"
+			/>
+			<path class="leg" d="M-13 -11L-17 -2L-24 -2" />
+			<path class="body haunch" d="M3 0C-1 -14 11 -21 20 -14C28 -8 29 0 25 0Z" />
+			<path class="leg" d="M21 -2L-3 -2" />
+			<circle class="eye" cx="-17" cy="-30" r="2.4" />
+		</svg>
+	)
+}
+
+<style>
+	.creature {
+		position: absolute;
+		right: 0;
+		top: 0;
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	.body {
+		fill: var(--primary);
+	}
+
+	.limbs {
+		fill: none;
+		stroke: var(--primary);
+		stroke-linecap: round;
+	}
+
+	.leg {
+		fill: none;
+		stroke: var(--primary);
+		stroke-width: 4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.eye {
+		fill: var(--bg);
+	}
+
+	/* Colours match the favicon. */
+	.macaw {
+		width: clamp(3rem, 7vw, 4.75rem);
+		translate: 0 -52.5%; /* feet are 105/200 of the way down the drawing */
+	}
+
+	.wing-back {
+		fill: var(--plum);
+	}
+
+	.wing-front {
+		fill: var(--lavender);
+	}
+
+	.beak {
+		fill: var(--beak);
+	}
+
+	.monkey {
+		width: 3.25rem;
+		transform-origin: 61% 0; /* the gripping hand */
+	}
+
+	.toucan {
+		width: 4.25rem;
+		translate: 0 -68.5%; /* feet are 74/108 of the way down */
+	}
+
+	.frog {
+		width: 3.75rem;
+		translate: 0 -100%;
+	}
+
+	.haunch {
+		stroke: var(--bg);
+		stroke-width: 1.5;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.monkey {
+			animation: swing 3.2s ease-in-out infinite alternate;
+		}
+
+		.eye {
+			transform-box: fill-box;
+			transform-origin: center;
+			animation: blink 6s infinite;
+		}
+	}
+
+	@keyframes swing {
+		from {
+			rotate: -4deg;
+		}
+		to {
+			rotate: 5deg;
+		}
+	}
+
+	@keyframes blink {
+		0%,
+		96%,
+		100% {
+			transform: scaleY(1);
+		}
+		98% {
+			transform: scaleY(0.1);
+		}
+	}
+</style>

@@ -1,5 +1,4 @@
 ---
-import Avatar from './Avatar.astro';
 import { site } from '../data/site';
 
 const nav = [
@@ -11,10 +10,7 @@ const nav = [
 ---
 
 <header class="frame row">
-	<a class="name" href="/">
-		<Avatar />
-		<span>{site.name}</span>
-	</a>
+	<a class="name" href="/">{site.name}</a>
 	<nav aria-label="Main">
 		{nav.map((item) => <a href={item.href}>{item.label}</a>)}
 	</nav>
@@ -22,34 +18,31 @@ const nav = [
 
 <style>
 	header {
-		width: 100%; /* body is a flex column; auto margins would otherwise shrink it */
-		padding-top: 1.5rem;
-		padding-bottom: 1.5rem;
-		align-items: center;
-		font-size: 0.9375rem;
+		padding-top: 2rem;
+		align-items: baseline;
+		row-gap: 0.5rem;
 	}
 
 	a {
-		text-decoration: none;
+		text-decoration-color: transparent;
 	}
 
-	a:hover span,
-	nav a:hover {
-		text-decoration: underline;
+	a:hover {
 		text-decoration-color: var(--primary);
 	}
 
 	.name {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.6rem;
-		font-weight: 600;
 		justify-self: start;
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 1.25rem;
 	}
 
 	nav {
 		display: flex;
-		gap: 1.5rem;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.25rem;
+		font-size: 0.9375rem;
 		color: var(--muted);
 	}
 
