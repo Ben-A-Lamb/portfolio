@@ -6,7 +6,8 @@ Personal portfolio site built with [Astro](https://astro.build) and deployed to 
 
 ```text
 src/
-├── components/   Header, Footer, ProjectCard
+├── components/   Header, Footer, Timeline, ProjectGallery, Creature (the animals)
+├── content/pages Extra pages, one Markdown file each (freelance, photography...)
 ├── data/site.ts  Portfolio content (name, bio, links, projects)
 ├── layouts/      Base page layout
 ├── pages/        Routes (index.astro is the home page)
@@ -14,6 +15,13 @@ src/
 ```
 
 Most content changes only need edits to `src/data/site.ts`.
+
+### Adding a page
+
+Copy `src/content/pages/_template.md`, rename it without the underscore and write in it.
+It gets its own address and a folder under "More to explore" automatically.
+`items` picks the three things that pop out of the folder; they're drawn in `src/data/items.ts`.
+Pages with `draft: true` only show on the dev server; remove that line to publish.
 
 ## Commands
 

@@ -1,0 +1,67 @@
+---
+import Creature from './Creature.astro';
+import Folder from './Folder.astro';
+import { getPages } from '../data/pages';
+
+interface Props {
+	/** The page we're on, so it can be left out. */
+	current?: string;
+}
+
+const { current } = Astro.props;
+const pages = (await getPages()).filter((page) => page.id !== current);
+---
+
+{
+	pages.length > 0 && (
+		<section id="explore" class="section">
+			<Creature kind="toucan" />
+			<h2>More to explore</h2>
+			<ul>
+				{pages.map(({ id, data }) => (
+					<li>
+						<a href={`/${id}/`}>
+							<Folder colour={data.colour} contents={data.items} />
+							<span class="title">{data.title}</span>
+							{data.draft && <span class="muted">Draft</span>}
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
+	)
+}
+
+<style>
+	/* Equal columns with a folder centred in each, so any number is evenly spread. */
+	ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+		row-gap: 3.5rem;
+		justify-items: center;
+		padding-top: 1rem; /* room for things to come out of the folders */
+	}
+
+	@media (min-width: 44rem) {
+		ul {
+			grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+		}
+	}
+
+	a {
+		display: inline-flex;
+		flex-direction: column;
+		align-items: center;
+		text-decoration: none;
+	}
+
+	.title {
+		margin-top: 0.9rem;
+	}
+
+	a:hover .title {
+		text-decoration: underline;
+		text-decoration-color: var(--primary);
+		text-decoration-thickness: 2px;
+	}
+</style>

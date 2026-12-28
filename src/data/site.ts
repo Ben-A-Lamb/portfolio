@@ -8,10 +8,7 @@ import whisperChain from '../assets/img/whisper-chain.jpg';
 export const site = {
 	name: 'Ben Lamb',
 	role: 'Student @ The University of Sheffield',
-	// Your photo, shown next to your name in the header. Until it's set, your initials show instead.
-	// Put a square-ish photo in src/assets/ and import it at the top of this file:
-	//   import me from '../assets/me.jpg';
-	// then replace `undefined` below with `me`.
+	// Your photo, shown in the "Me" section. Square works best. Set to `undefined` to leave it out.
 	avatar: me as ImageMetadata | undefined,
 	// One or two sentences, written like you'd say them. This is the first thing people read.
 	intro: 'I am a computer science student passionate about AI and software engineering.',
@@ -82,8 +79,8 @@ export const background: BackgroundEntry[] = [
 //   ...
 //   { title: 'My Project', image: myProjectShot, imageAlt: 'The dashboard view', ... }
 //
-// Astro resizes and compresses it at build time. Landscape images around 16:10 fit best.
-// Projects without an image show a placeholder frame.
+// Astro resizes and compresses it at build time. Images are shown whole, never cropped.
+// Projects without an image show a plain tinted frame.
 
 export interface Project {
 	title: string;
@@ -105,7 +102,6 @@ export const projects: Project[] = [
 		stack: ['Python', 'PyTorch', 'Reinforcement Learning', 'QR-SAC'],
 		image: torcs,
 		imageAlt: 'Screenshot of the autonomous racing agent in TORCS.',
-		href: '#',
 	},
 	{
 		title: 'whisper-chain',

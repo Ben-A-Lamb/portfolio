@@ -1,9 +1,9 @@
 ---
-import '@fontsource-variable/inter';
+import '@fontsource-variable/familjen-grotesk';
+import '@fontsource/ia-writer-quattro/latin-400.css';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import Foliage from '../components/Foliage.astro';
 import { site } from '../data/site';
 
 interface Props {
@@ -25,38 +25,10 @@ const { title = `${site.name} — ${site.role}`, description = site.intro } = As
 		<title>{title}</title>
 	</head>
 	<body>
-		<div class="canopy" aria-hidden="true">
-			<Foliage scene="canopy" />
-		</div>
 		<Header />
-		<main>
+		<main class="frame">
 			<slot />
 		</main>
 		<Footer />
 	</body>
 </html>
-
-<style>
-	/* Full-height column so the footer always sits at the bottom of the window. */
-	body {
-		position: relative;
-		overflow-x: clip;
-		display: flex;
-		flex-direction: column;
-		min-height: 100vh;
-	}
-
-	main {
-		flex: 1;
-	}
-
-	/* The canopy hangs behind the top of every page and fades out as it goes down. */
-	.canopy {
-		position: absolute;
-		inset: 0 0 auto 0;
-		height: clamp(36rem, 100vh, 70rem);
-		z-index: -1;
-		overflow: hidden;
-		mask-image: linear-gradient(to bottom, #000 55%, transparent);
-	}
-</style>
